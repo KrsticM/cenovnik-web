@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProductThumb } from "@/components/ui/product-thumb";
+import { useGuestAccess } from "@/components/GuestAccess/GuestAccessProvider";
 import { useProductDetail } from "../../hooks/useProductDetail";
 import { useStickyShrink } from "../../hooks/useStickyShrink";
 import { DetailProductHeader } from "./DetailProductHeader";
@@ -13,11 +14,13 @@ import { StoreOffers } from "./StoreOffers";
 interface ProductDetailDialogProps {
   productId: string | null;
   known: Product | null;
+  justSigned: boolean;
   onClose: () => void;
   onRestoreFocus: () => void;
 }
 
-export function ProductDetailDialog({ productId, known, onClose, onRestoreFocus }: ProductDetailDialogProps) {
+export function ProductDetailDialog({ productId, known, justSigned, onClose, onRestoreFocus }: ProductDetailDialogProps) {
+  const { guest } = useGuestAccess();
   const { product, offers, favouriteCount } = useProductDetail(productId, known);
   const { stuck, onScroll, reset } = useStickyShrink();
   const cheapestPrice = offers.status === "ready" ? (offers.cheapestPrice ?? undefined) : undefined;
@@ -68,6 +71,8 @@ export function ProductDetailDialog({ productId, known, onClose, onRestoreFocus 
                 stuck={stuck}
                 cheapestPrice={cheapestPrice}
                 favouriteCount={favouriteCount}
+                guest={guest}
+                justSigned={justSigned}
               />
               <StoreOffers state={offers} />
             </div>

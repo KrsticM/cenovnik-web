@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchSigninShowcase } from "@/lib/services/signinShowcase";
 import { safeNext } from "@/lib/safeNext";
+import { parseReason } from "@/lib/guestIntent";
 import { SigninBackdrop } from "./components/SigninBackdrop";
 import { SigninFlow } from "./components/SigninFlow";
 import type { OAuthError } from "./hooks/useSigninFlow";
@@ -33,7 +34,12 @@ export default async function PrijavaPage({ searchParams }: { searchParams: Sear
   return (
     <>
       <SigninBackdrop items={showcase} />
-      <SigninFlow next={next} initialOAuthError={oauthError} />
+      <SigninFlow
+        next={next}
+        initialOAuthError={oauthError}
+        reason={parseReason(param(params.razlog))}
+        startOnEmail={param(params.korak) === "email"}
+      />
     </>
   );
 }
