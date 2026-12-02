@@ -1,4 +1,5 @@
 import { Product } from "@/types/product";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { fetchStoresByIds, type Store } from "@/lib/services/stores";
 import { ServiceError } from "@/lib/services/serviceError";
@@ -59,9 +60,9 @@ function filterParams(filters: BrowseFilters) {
 // One page of cheapest in-scope prices, filtered and sorted in the database; pass the cursor for the next page.
 export async function browseProducts(
   filters: BrowseFilters,
-  options: { sort: BrowseSort; seed: string; limit: number; after?: BrowseCursor | null; signal?: AbortSignal }
+  options: { sort: BrowseSort; seed: string; limit: number; after?: BrowseCursor | null; signal?: AbortSignal },
+  supabase: SupabaseClient = createClient()
 ): Promise<{ items: CatalogItem[]; nextCursor: BrowseCursor | null }> {
-  const supabase = createClient();
   let request = supabase.rpc("browse_products", {
     ...filterParams(filters),
     p_sort: options.sort,
@@ -98,8 +99,11 @@ export async function browseProducts(
 }
 
 // Number of matching products, exact up to COUNT_CAP; anything above returns COUNT_CAP + 1.
-export async function countProducts(filters: BrowseFilters, signal?: AbortSignal): Promise<number> {
-  const supabase = createClient();
+export async function countProducts(
+  filters: BrowseFilters,
+  signal?: AbortSignal,
+  supabase: SupabaseClient = createClient()
+): Promise<number> {
   let request = supabase.rpc("browse_products_count", filterParams(filters));
   if (signal) request = request.abortSignal(signal);
   const { data, error } = await request;
@@ -120,8 +124,11 @@ export type ProductOffer = {
 };
 
 // Pages through one price query until a short page; PostgREST caps each response at 1000 rows.
-async function fetchPriceRowsPaged(productIds: string[], storeIds?: string[]): Promise<OfferPriceRow[]> {
-  const supabase = createClient();
+async function fetchPriceRowsPaged(
+  supabase: SupabaseClient,
+  productIds: string[],
+  storeIds?: string[]
+): Promise<OfferPriceRow[]> {
   const rows: OfferPriceRow[] = [];
 
   for (let from = 0; ; from += PRICE_ROWS_PAGE) {
@@ -145,26 +152,32 @@ async function fetchPriceRowsPaged(productIds: string[], storeIds?: string[]): P
 }
 
 // Unscoped, a count plus deep OFFSET pages hit the statement timeout (57014), so fetch per product with small index-backed reads.
-async function fetchPriceRows(productIds: string[], storeIds?: string[]): Promise<OfferPriceRow[]> {
+async function fetchPriceRows(
+  supabase: SupabaseClient,
+  productIds: string[],
+  storeIds?: string[]
+): Promise<OfferPriceRow[]> {
   if (storeIds && storeIds.length > 0) {
-    return fetchPriceRowsPaged(productIds, storeIds);
+    return fetchPriceRowsPaged(supabase, productIds, storeIds);
   }
-  const perProduct = await Promise.all(productIds.map((id) => fetchPriceRowsPaged([id])));
+  const perProduct = await Promise.all(productIds.map((id) => fetchPriceRowsPaged(supabase, [id])));
   return perProduct.flat();
 }
 
 // Every requested id gets an entry ([] = no price in scope); `stores` covers the whole scope.
 export async function fetchProductOffers(
   productIds: string[],
-  storeIds?: string[]
+  storeIds?: string[],
+  supabase: SupabaseClient = createClient()
 ): Promise<{ offers: Record<string, ProductOffer[]>; stores: Map<string, Store> }> {
   if (productIds.length === 0) return { offers: {}, stores: new Map() };
 
-  const rows = await fetchPriceRows(productIds, storeIds);
+  const rows = await fetchPriceRows(supabase, productIds, storeIds);
 
   // current_prices has no PostgREST FK to stores, so embedded joins fail; fetch separately.
   const stores = await fetchStoresByIds(
-    storeIds && storeIds.length > 0 ? storeIds : [...new Set(rows.map((r) => r.store_id))]
+    storeIds && storeIds.length > 0 ? storeIds : [...new Set(rows.map((r) => r.store_id))],
+    supabase
   );
 
   const offers: Record<string, ProductOffer[]> = Object.fromEntries(
@@ -198,8 +211,10 @@ type ProductRow = {
   barcodes: { barcode: string }[] | null;
 };
 
-export async function fetchProduct(productId: string): Promise<Product | null> {
-  const supabase = createClient();
+export async function fetchProduct(
+  productId: string,
+  supabase: SupabaseClient = createClient()
+): Promise<Product | null> {
   const { data, error } = await supabase
     .from("products")
     .select("id, product_name, has_image, barcodes(barcode)")
