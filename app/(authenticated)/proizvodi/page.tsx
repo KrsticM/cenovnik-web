@@ -2,6 +2,9 @@
 
 import { Suspense, useRef, useState } from "react";
 import { OpenMyMarketsButton } from "@/components/MyMarketsDialog/OpenMyMarketsButton";
+import { useMyMarketsDialog } from "@/components/MyMarketsDialog/MyMarketsDialogProvider";
+import { useGuestAccess } from "@/components/GuestAccess/GuestAccessProvider";
+import { GuestScopeNote } from "@/components/GuestAccess/GuestScopeNote";
 import { useFavouriteStores } from "@/contexts/ShoppingListContext";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -27,6 +30,8 @@ import { catalogHeading, catalogSubtitle, countLabel } from "./catalogLabels";
 
 function ProizvodiContent() {
   const { storeIds, ready: storesReady } = useFavouriteStores();
+  const { guest, askToSignIn } = useGuestAccess();
+  const { required: pickingMarkets } = useMyMarketsDialog();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const bandRef = useRef<HTMLElement>(null);
@@ -35,7 +40,8 @@ function ProizvodiContent() {
 
   const search = useProductSearch();
   const filters = useProductFilters();
-  const scope = filters.myMarkets ? storeIds : null;
+  // A guest's scope is the fixed store set, applied by the server.
+  const scope = !guest && filters.myMarkets ? storeIds : null;
 
   // Wait for the user's stores so the first request already has the right market scope.
   const catalog = useProductCatalog(
@@ -47,12 +53,12 @@ function ProizvodiContent() {
       dealsOnly: filters.dealsOnly,
     },
     filters.sort,
-    storesReady
+    guest || storesReady
   );
 
   const suggestions = useSearchSuggestions(search.query, scope);
   const recentSearches = useRecentSearches();
-  const detail = useProductDetailParam(catalog.items);
+  const detail = useProductDetailParam(catalog.items, { hold: pickingMarkets, signedIn: !guest });
 
   const searchBindings: SearchBindings = {
     value: search.query,
@@ -80,6 +86,7 @@ function ProizvodiContent() {
   const subtitle = catalogSubtitle({ count, loading: catalog.loading, liveQuery: live, myMarkets: filters.myMarkets });
 
   const filterControls = {
+    showMyMarkets: !guest,
     myMarkets: filters.myMarkets,
     onMyMarketsChange: filters.setMyMarkets,
     priceRange: filters.priceRange,
@@ -115,32 +122,34 @@ function ProizvodiContent() {
           <div ref={bandFieldRef} aria-hidden="true" className="hidden h-[62px] w-full max-w-[720px] lg:block" />
           <CompactBandSearch search={searchBindings} />
 
-          <Alert
-            role="note"
-            className="flex w-auto flex-wrap items-center justify-center gap-2 border-0 bg-transparent p-0 text-center text-sm text-ink-warm"
-          >
-            <span aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-sage" />
-            {filters.myMarkets ? (
-              <span>
-                Pretraga i cene obuhvataju artikle iz{" "}
-                <OpenMyMarketsButton variant="underline" size="text" className="inline font-semibold hover:text-sage-darker">
-                  tvojih omiljenih marketa
-                </OpenMyMarketsButton>
-              </span>
-            ) : (
-              <span>
-                Prikazane su cene iz svih marketa.{" "}
-                <Button
-                  variant="underline"
-                  size="text"
-                  onClick={() => filters.setMyMarkets(true)}
-                  className="inline font-semibold hover:text-sage-dark"
-                >
-                  Prikaži samo cene iz mojih marketa
-                </Button>
-              </span>
-            )}
-          </Alert>
+          {!guest && (
+            <Alert
+              role="note"
+              className="flex w-auto flex-wrap items-center justify-center gap-2 border-0 bg-transparent p-0 text-center text-sm text-ink-warm"
+            >
+              <span aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-sage" />
+              {filters.myMarkets ? (
+                <span>
+                  Pretraga i cene obuhvataju artikle iz{" "}
+                  <OpenMyMarketsButton variant="underline" size="text" className="inline font-semibold hover:text-sage-darker">
+                    tvojih omiljenih marketa
+                  </OpenMyMarketsButton>
+                </span>
+              ) : (
+                <span>
+                  Prikazane su cene iz svih marketa.{" "}
+                  <Button
+                    variant="underline"
+                    size="text"
+                    onClick={() => filters.setMyMarkets(true)}
+                    className="inline font-semibold hover:text-sage-dark"
+                  >
+                    Prikaži samo cene iz mojih marketa
+                  </Button>
+                </span>
+              )}
+            </Alert>
+          )}
         </div>
       </section>
 
@@ -150,7 +159,14 @@ function ProizvodiContent() {
             <h1 className="m-0 text-[26px] font-semibold tracking-[-0.03em] text-ink lg:text-[34px]">
               {heading}
             </h1>
-            <p aria-live="polite" className="mt-2 min-h-[22px] text-[15px] text-ink-muted">{subtitle}</p>
+            {guest ? (
+              <GuestScopeNote
+                countLabel={count === null || catalog.loading ? null : countLabel(count)}
+                onChooseMarkets={(trigger) => askToSignIn("marketi", { trigger })}
+              />
+            ) : (
+              <p aria-live="polite" className="mt-2 min-h-[22px] text-[15px] text-ink-muted">{subtitle}</p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {live && (
@@ -216,6 +232,7 @@ function ProizvodiContent() {
       <ProductDetailDialog
         productId={detail.productId}
         known={detail.knownProduct}
+        justSigned={detail.justSigned}
         onClose={detail.close}
         onRestoreFocus={detail.restoreFocus}
       />

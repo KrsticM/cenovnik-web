@@ -8,6 +8,9 @@ const publicRoutes = [
   { path: "auth/callback", exact: false },
   { path: "api/lista", exact: false },
   { path: "preuzmi", exact: true },
+  // Guests browse the catalog within a fixed store set (Trello #161).
+  { path: "proizvodi", exact: true },
+  { path: "api/katalog", exact: false },
 ];
 
 function isRoutePublic(pathname: string): boolean {

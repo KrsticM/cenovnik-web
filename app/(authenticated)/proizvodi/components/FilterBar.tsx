@@ -7,6 +7,8 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 
 export interface FilterControlsProps {
+  // Guests have no markets of their own, so the switch is hidden.
+  showMyMarkets: boolean;
   myMarkets: boolean;
   onMyMarketsChange: (value: boolean) => void;
   priceRange: number | null;
@@ -25,8 +27,12 @@ export function FilterBar(props: FilterControlsProps) {
       aria-label="Filteri"
       className="-mt-2 mb-6 hidden flex-wrap items-center gap-3 rounded-2xl border-line bg-white p-2.5 shadow-none lg:flex"
     >
-      <PillSwitch label="Samo moji marketi" checked={props.myMarkets} onCheckedChange={props.onMyMarketsChange} />
-      <Divider />
+      {props.showMyMarkets && (
+        <>
+          <PillSwitch label="Samo moji marketi" checked={props.myMarkets} onCheckedChange={props.onMyMarketsChange} />
+          <Divider />
+        </>
+      )}
       <span className="text-[13px] text-ink-muted">Cena</span>
       <PricePresets value={props.priceRange} onToggle={props.onPriceToggle} />
       <Divider />

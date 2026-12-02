@@ -32,10 +32,12 @@ export function FilterDrawer({ open, onOpenChange, resultLabel, ...props }: Filt
           )}
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <SectionLabel>Prodavnice</SectionLabel>
-          <PillSwitch className="self-start" label="Samo moji marketi" checked={props.myMarkets} onCheckedChange={props.onMyMarketsChange} />
-        </div>
+        {props.showMyMarkets && (
+          <div className="flex flex-col gap-2.5">
+            <SectionLabel>Prodavnice</SectionLabel>
+            <PillSwitch className="self-start" label="Samo moji marketi" checked={props.myMarkets} onCheckedChange={props.onMyMarketsChange} />
+          </div>
+        )}
 
         <div className="flex flex-col gap-2.5">
           <SectionLabel>Cena</SectionLabel>

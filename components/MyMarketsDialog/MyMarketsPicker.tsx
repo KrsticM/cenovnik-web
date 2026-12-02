@@ -10,6 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { withParam } from "@/lib/urlParam";
 import { MY_MARKETS_PARAM } from "./myMarkets";
 import { PremiumSaveDialog } from "./PremiumSaveDialog";
+import { usePendingIntent } from "./usePendingIntent";
+import { Strong } from "@/components/ui/typography";
 import type { SignedInLineProps } from "./SignedInLine";
 
 const withoutMyMarkets = (href: string) => withParam(href, MY_MARKETS_PARAM, null);
@@ -28,6 +30,7 @@ export function MyMarketsPicker({ signOut, dismissable, onOpenSettings }: MyMark
   const picker = useStorePicker(user?.id ?? null);
   const [asking, setAsking] = useState(false);
   const upgradeTrigger = useRef<HTMLElement | null>(null);
+  const intent = usePendingIntent(!dismissable);
 
   const save = async () => {
     // A full load, so prices and "Samo moji marketi" pick up the new stores and the layout checks them again.
@@ -51,6 +54,19 @@ export function MyMarketsPicker({ signOut, dismissable, onOpenSettings }: MyMark
         picker={picker}
         onSave={save}
         heading={DialogTitle}
+        intro={
+          intent.pending ? (
+            <>
+              Izaberi markete u kojima kupuješ — pokazaćemo ti cene baš tamo.
+              {intent.productName && (
+                <span className="text-ink-muted">
+                  {" "}
+                  Posle toga dodaješ <Strong className="text-ink">{intent.productName}</Strong> u listu.
+                </span>
+              )}
+            </>
+          ) : undefined
+        }
         signOut={signOut}
         onUpgrade={(trigger) => {
           upgradeTrigger.current = trigger;

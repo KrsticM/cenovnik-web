@@ -1,4 +1,4 @@
-import { useRef, type ElementType } from "react";
+import { useRef, type ElementType, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle } from "@/components/ui/check-circle";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,9 +21,11 @@ interface StorePickerProps {
   signOut?: SignedInLineProps;
   // Takes the user to where Premium is explained; left out when the picker cannot be left.
   onUpgrade?: (trigger: HTMLElement) => void;
+  // Replaces the default explanation, e.g. when a guest's action is waiting for these markets.
+  intro?: ReactNode;
 }
 
-export function StorePicker({ picker, onSave, heading: Heading = "h1", signOut, onUpgrade }: StorePickerProps) {
+export function StorePicker({ picker, onSave, heading: Heading = "h1", signOut, onUpgrade, intro }: StorePickerProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // The undo button disappears with the changes; the heading keeps focus in the dialog without opening a phone keyboard.
@@ -50,8 +52,9 @@ export function StorePicker({ picker, onSave, heading: Heading = "h1", signOut, 
           <TitleText as={Heading} ref={headingRef} tabIndex={-1} className={cn("outline-none", picker.isNewAccount && "mt-4")}>
             Izaberi svoje markete
           </TitleText>
-          <Text className="mt-2.5">
-            Cene proizvoda nisu iste u svim marketima. Izaberi markete koji te zanimaju kako bismo ti prikazali odgovarajuće cene.
+          <Text className="mt-2.5" tone={intro ? "ink" : "muted"}>
+            {intro ??
+              "Cene proizvoda nisu iste u svim marketima. Izaberi markete koji te zanimaju kako bismo ti prikazali odgovarajuće cene."}
           </Text>
         </>
       )}

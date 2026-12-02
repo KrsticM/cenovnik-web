@@ -30,8 +30,17 @@ describe("proxy", () => {
     expect((await visit("/podesavanja", { id: "user-1" })).headers.get("location")).toBeNull();
   });
 
-  it("lets anyone open the public routes", async () => {
-    expect((await visit("/prijava", null)).headers.get("location")).toBeNull();
+  it.each(["/prijava", "/proizvodi", "/api/katalog?q=mleko", "/api/katalog/proizvod/p1"])(
+    "lets a guest open %s",
+    async (path) => {
+      const response = await visit(path, null);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    }
+  );
+
+  it("keeps pages under /proizvodi private, since only the catalog itself is public", async () => {
+    expect((await visit("/proizvodi/nesto", null)).headers.get("location")).toContain("/prijava");
   });
 });
 
