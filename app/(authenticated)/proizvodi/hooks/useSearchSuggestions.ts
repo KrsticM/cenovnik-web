@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { browseProducts } from "@/lib/services/products";
 import { formatPrice } from "@/lib/formatPrice";
 import { isAborted } from "@/lib/services/serviceError";
 import { SEARCH_DEBOUNCE_MS, SEARCH_MIN_LENGTH } from "../config";
 import type { SearchSuggestion } from "../components/SuggestionList";
+import { useCatalogSource } from "./catalogSource";
 
 const SUGGESTION_LIMIT = 6;
 
@@ -13,6 +13,7 @@ export function useSearchSuggestions(query: string, storeIds: string[] | null) {
   const scopeKey = storeIds === null ? "*" : storeIds.join(",");
   const [shown, setShown] = useState<{ scope: string; items: SearchSuggestion[] }>({ scope: scopeKey, items: [] });
   const cacheRef = useRef(new Map<string, SearchSuggestion[]>());
+  const { browse } = useCatalogSource();
 
   useEffect(() => {
     if (term.length < SEARCH_MIN_LENGTH) return;
@@ -28,7 +29,7 @@ export function useSearchSuggestions(query: string, storeIds: string[] | null) {
       }
       try {
         // Same ranking and market scope as the results grid; only products priced in scope.
-        const { items: found } = await browseProducts(
+        const { items: found } = await browse(
           { query: term, storeIds },
           { sort: "relevance", seed: "", limit: SUGGESTION_LIMIT, signal: controller.signal }
         );
@@ -52,7 +53,7 @@ export function useSearchSuggestions(query: string, storeIds: string[] | null) {
     };
     // scopeKey stands in for storeIds, whose array identity isn't stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [term, scopeKey]);
+  }, [term, scopeKey, browse]);
 
   // Keep the previous list visible while the next one loads, as the design does.
   return term.length >= SEARCH_MIN_LENGTH && shown.scope === scopeKey ? shown.items : [];
