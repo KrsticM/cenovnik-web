@@ -6,6 +6,7 @@ import { MyMarketsDialogProvider } from "@/components/MyMarketsDialog/MyMarketsD
 import { SettingsDialogProvider } from "@/components/SettingsDialog/SettingsDialogProvider";
 import { Navbar } from "@/components/Navbar/Navbar";
 import { RemovalToast } from "@/components/RemovalToast/RemovalToast";
+import { SiteFooter } from "@/components/SiteFooter/SiteFooter";
 import { ShoppingListProvider } from "@/contexts/ShoppingListContext";
 
 interface AppShellProps {
@@ -23,6 +24,7 @@ export function AppShell({ guest = false, requireMyMarkets = false, children }: 
             <div className="flex min-h-screen w-full flex-col pt-[68px]">
               <Navbar holdIntents={requireMyMarkets} />
               {children}
+              <SiteFooter />
               <RemovalToast />
             </div>
           </ShoppingListProvider>

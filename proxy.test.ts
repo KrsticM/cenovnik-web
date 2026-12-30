@@ -51,8 +51,8 @@ describe("proxy matcher", () => {
     expect(runsOn(path)).toBe(true);
   });
 
-  // Link previews and home-screen shortcuts fetch these without a session; a redirect to sign-in breaks them.
-  it.each(["/opengraph-image", "/manifest.webmanifest", "/icon-512.png"])("lets %s through without a session", (path) => {
+  // Crawlers, link previews and home-screen shortcuts fetch these without a session; a redirect to sign-in breaks them.
+  it.each(["/opengraph-image", "/manifest.webmanifest", "/icon-512.png", "/robots.txt", "/sitemap.xml"])("lets %s through without a session", (path) => {
     expect(runsOn(path)).toBe(false);
   });
 });
