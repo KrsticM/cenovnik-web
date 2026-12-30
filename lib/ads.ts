@@ -10,6 +10,12 @@ export const AD_SLOTS = {
   detail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_DETAIL ?? "",
 };
 
+// Vercel previews are production builds, so NODE_ENV alone would give them real ads.
+export const AD_TEST = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
+
+// A blocked or failed script never reports a status, so an empty slot gives up after this long.
+export const AD_TIMEOUT_MS = 6000;
+
 export const ROWS_BETWEEN_ADS = 3;
 
 const BANNER: AdSize = { width: 320, height: 100 };
@@ -29,8 +35,11 @@ interface AdViewer {
 }
 
 // Premium is null while unknown; a signed-in user's ads wait for a definite "not Premium".
-export function shouldShowAds({ guest, isPremium }: AdViewer, client: string = ADSENSE_CLIENT): boolean {
-  return client !== "" && (guest || isPremium === false);
+export function shouldShowAds(
+  { guest, isPremium }: AdViewer,
+  ids: string[] = [ADSENSE_CLIENT, AD_SLOTS.grid, AD_SLOTS.detail]
+): boolean {
+  return ids.every(Boolean) && (guest || isPremium === false);
 }
 
 export type GridEntry<T> = { kind: "item"; item: T } | { kind: "ad"; index: number };

@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-// Correct from the first client render, so whatever mounts from it (an ad's size) does not mount twice.
+// Outside hydration the first render is already correct, so whatever mounts from it does not mount twice.
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {

@@ -39,13 +39,16 @@ describe("withAdRows", () => {
 });
 
 describe("shouldShowAds", () => {
+  const configured = ["ca-pub-1", "1", "2"];
+
   it.each([
-    ["shows ads to guests", { guest: true, isPremium: null }, "ca-pub-1", true],
-    ["shows ads to Standard users", { guest: false, isPremium: false }, "ca-pub-1", true],
-    ["hides ads from Premium users", { guest: false, isPremium: true }, "ca-pub-1", false],
-    ["hides ads while a signed-in user's Premium status is unknown", { guest: false, isPremium: null }, "ca-pub-1", false],
-    ["hides ads when no AdSense client is configured", { guest: true, isPremium: null }, "", false],
-  ])("%s", (_case, viewer, client, expected) => {
-    expect(shouldShowAds(viewer, client)).toBe(expected);
+    ["shows ads to guests", { guest: true, isPremium: null }, configured, true],
+    ["shows ads to Standard users", { guest: false, isPremium: false }, configured, true],
+    ["hides ads from Premium users", { guest: false, isPremium: true }, configured, false],
+    ["hides ads while a signed-in user's Premium status is unknown", { guest: false, isPremium: null }, configured, false],
+    ["hides ads when no AdSense client is configured", { guest: true, isPremium: null }, ["", "1", "2"], false],
+    ["hides ads when a slot ID is missing", { guest: true, isPremium: null }, ["ca-pub-1", "1", ""], false],
+  ])("%s", (_case, viewer, ids, expected) => {
+    expect(shouldShowAds(viewer, ids)).toBe(expected);
   });
 });

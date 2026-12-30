@@ -11,7 +11,9 @@ import { GridAdRow } from "./GridAdRow";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { gridAdSize, withAdRows } from "@/lib/ads";
+import { gridAdSize, ROWS_BETWEEN_ADS, withAdRows } from "@/lib/ads";
+import { cn } from "@/lib/utils";
+import { PRODUCTS_PER_PAGE } from "../config";
 
 interface ProductGridProps {
   items: CatalogItem[];
@@ -41,6 +43,18 @@ function ProductGridComponent({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const columns = useGridColumns();
   const adSize = gridAdSize(useMediaQuery("(min-width: 768px)"));
+  // Ad rows stay through a reload, so the loading grid holds as many places as the page it replaces.
+  const [settledCount, setSettledCount] = useState(0);
+  if (!showSkeleton && settledCount !== items.length) setSettledCount(items.length);
+  const reloadCount = Math.min(settledCount, PRODUCTS_PER_PAGE);
+
+  // Moving an ad in the DOM reloads its iframe, so its place is fixed once shown; dense flow keeps rows full.
+  const [fixedColumns, setFixedColumns] = useState<number | null>(null);
+  const adColumns = fixedColumns ?? columns;
+  const hasAdRows = showAds && (showSkeleton ? reloadCount : items.length) >= adColumns * ROWS_BETWEEN_ADS;
+  if (hasAdRows && fixedColumns === null) setFixedColumns(columns);
+  if (!hasAdRows && fixedColumns !== null) setFixedColumns(null);
+
   // While more is loading, fill the gaps in the last row and add one full row of placeholders.
   const placeholderCount = hasMore ? ((columns - (items.length % columns)) % columns) + columns : 0;
 
@@ -48,17 +62,7 @@ function ProductGridComponent({
     setExpandedId((current) => (expanded ? productId : current === productId ? null : current));
   }, []);
 
-  if (showSkeleton) {
-    return (
-      <div aria-busy="true" aria-label="Učitavanje proizvoda" className={GRID_CLASSES}>
-        {Array.from({ length: 8 }, (_, i) => (
-          <ProductCardSkeleton key={i} />
-        ))}
-      </div>
-    );
-  }
-
-  if (items.length === 0 && !hasMore) {
+  if (!showSkeleton && items.length === 0 && !hasMore) {
     return (
       <EmptyState
         variant="card"
@@ -74,10 +78,17 @@ function ProductGridComponent({
     );
   }
 
+  const cells = showSkeleton ? Array.from({ length: reloadCount }, () => null) : items;
+  const skeletonCount = showSkeleton ? Math.max(8 - reloadCount, 0) : placeholderCount;
+
   return (
     <div>
-      <div className={GRID_CLASSES} aria-busy={isLoadingMore}>
-        {withAdRows(items, columns, showAds).map((entry) => {
+      <div
+        className={cn(GRID_CLASSES, "grid-flow-row-dense")}
+        aria-busy={showSkeleton || isLoadingMore}
+        aria-label={showSkeleton ? "Učitavanje proizvoda" : undefined}
+      >
+        {withAdRows<CatalogItem | null>(cells, adColumns, showAds).map((entry, position) => {
           if (entry.kind === "ad") {
             return (
               <GridAdRow
@@ -87,6 +98,7 @@ function ProductGridComponent({
               />
             );
           }
+          if (!entry.item) return <ProductCardSkeleton key={`loading-${position}`} />;
           const { product, price, regularPrice, isDeal } = entry.item;
           return (
             <ProductCard
@@ -101,17 +113,19 @@ function ProductGridComponent({
             />
           );
         })}
-        {Array.from({ length: placeholderCount }, (_, i) => (
+        {Array.from({ length: skeletonCount }, (_, i) => (
           <ProductCardSkeleton key={`placeholder-${i}`} />
         ))}
       </div>
 
-      <InfiniteScrollSentinel
-        onIntersect={onLoadMore}
-        hasMore={hasMore}
-        isLoading={isLoadingMore}
-        endLabel={endLabel}
-      />
+      {!showSkeleton && (
+        <InfiniteScrollSentinel
+          onIntersect={onLoadMore}
+          hasMore={hasMore}
+          isLoading={isLoadingMore}
+          endLabel={endLabel}
+        />
+      )}
     </div>
   );
 }
