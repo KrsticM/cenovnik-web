@@ -3,6 +3,7 @@ import { GUEST_STORE_IDS } from "@/lib/guestStores";
 
 const SORTS: BrowseSort[] = ["relevance", "price_asc", "price_desc", "name"];
 export const GUEST_MAX_LIMIT = 24;
+export const FIRST_PAGE_SIZE = 20;
 const MAX_QUERY_LENGTH = 80;
 const MAX_PRICE = 1_000_000;
 

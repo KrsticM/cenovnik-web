@@ -61,6 +61,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except Next and Vercel internals (analytics) and static assets.
-    "/((?!_next/static|_next/image|_vercel|favicon.ico|opengraph-image|manifest.webmanifest|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico)).*)",
+    "/((?!_next/static|_next/image|_vercel|favicon.ico|opengraph-image|manifest.webmanifest|robots.txt|sitemap.xml|ads.txt|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico)).*)",
   ],
 };
