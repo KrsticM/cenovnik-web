@@ -7,6 +7,7 @@ import { AdSenseAd } from "@/components/AdSense/AdSenseAd";
 import type { Product } from "@/types/product";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProductThumb } from "@/components/ui/product-thumb";
+import { useGuestAccess } from "@/components/GuestAccess/GuestAccessProvider";
 import { useProductDetail } from "../../hooks/useProductDetail";
 import { useStickyShrink } from "../../hooks/useStickyShrink";
 import { DetailProductHeader } from "./DetailProductHeader";
@@ -16,6 +17,7 @@ import { StoreOffers } from "./StoreOffers";
 interface ProductDetailDialogProps {
   productId: string | null;
   known: Product | null;
+  justSigned: boolean;
   onClose: () => void;
   onRestoreFocus: () => void;
   showAds: boolean;
@@ -26,7 +28,15 @@ function DetailAd({ className }: { className?: string }) {
   return <AdSenseAd slot={AD_SLOTS.detail} size={detailAdSize(phone)} className={className} />;
 }
 
-export function ProductDetailDialog({ productId, known, onClose, onRestoreFocus, showAds }: ProductDetailDialogProps) {
+export function ProductDetailDialog({
+  productId,
+  known,
+  justSigned,
+  onClose,
+  onRestoreFocus,
+  showAds,
+}: ProductDetailDialogProps) {
+  const { guest } = useGuestAccess();
   const { product, offers, favouriteCount } = useProductDetail(productId, known);
   const { stuck, onScroll, reset } = useStickyShrink();
   const desktop = useMediaQuery("(min-width: 1024px)");
@@ -87,6 +97,8 @@ export function ProductDetailDialog({ productId, known, onClose, onRestoreFocus,
                 stuck={stuck}
                 cheapestPrice={cheapestPrice}
                 favouriteCount={favouriteCount}
+                guest={guest}
+                justSigned={justSigned}
               />
               <StoreOffers state={offers} />
             </div>

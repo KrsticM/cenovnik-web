@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFavouriteStores } from "@/contexts/ShoppingListContext";
+import { useGuestAccess } from "@/components/GuestAccess/GuestAccessProvider";
+import { fetchGuestProduct } from "@/lib/services/guestCatalog";
+import { ServiceError } from "@/lib/services/serviceError";
 import { fetchProduct, fetchProductOffers, type ProductOffer } from "@/lib/services/products";
 import { isUuid } from "@/lib/uuid";
 import type { Product } from "@/types/product";
@@ -25,8 +28,13 @@ const UNAVAILABLE = "Detalji proizvoda trenutno nisu dostupni.";
 const NO_OFFERS = { offers: {} as Record<string, ProductOffer[]> };
 
 export function useProductDetail(productId: string | null, known: Product | null) {
-  const { storeIds, ready: storesReady, failed: storesFailed } = useFavouriteStores();
-  const storeKey = storeIds.join(",");
+  const { guest } = useGuestAccess();
+  const favourites = useFavouriteStores();
+  // Guests have no stores of their own; the server prices them in the fixed guest set.
+  const storeIds = guest ? [] : favourites.storeIds;
+  const storesReady = guest || favourites.ready;
+  const storesFailed = !guest && favourites.failed;
+  const storeKey = guest ? "guest" : storeIds.join(",");
   const validId = productId !== null && isUuid(productId);
   const requestKey = productId ? `${productId}|${storeKey}` : "";
   const [data, setData] = useState<DetailData>(EMPTY);
@@ -34,10 +42,15 @@ export function useProductDetail(productId: string | null, known: Product | null
   useEffect(() => {
     if (!productId || !validId || !storesReady) return;
     let cancelled = false;
-    const scopedStoreIds = storeKey ? storeKey.split(",") : [];
+    const scopedStoreIds = storeKey && !guest ? storeKey.split(",") : [];
 
     (async () => {
       try {
+        if (guest) {
+          const found = await fetchGuestProduct(productId);
+          if (!cancelled) setData({ key: requestKey, product: found.product, offers: found.offers, error: null });
+          return;
+        }
         const [product, priced] = await Promise.all([
           known?.id === productId ? known : fetchProduct(productId),
           scopedStoreIds.length > 0 ? fetchProductOffers([productId], scopedStoreIds) : NO_OFFERS,
@@ -50,8 +63,9 @@ export function useProductDetail(productId: string | null, known: Product | null
           error: product ? null : NOT_FOUND,
         });
       } catch (err) {
-        console.error("[useProductDetail] Failed to load product:", err);
-        if (!cancelled) setData({ ...EMPTY, key: requestKey, error: UNAVAILABLE });
+        const notFound = err instanceof ServiceError && err.code === "404";
+        if (!notFound) console.error("[useProductDetail] Failed to load product:", err);
+        if (!cancelled) setData({ ...EMPTY, key: requestKey, error: notFound ? NOT_FOUND : UNAVAILABLE });
       }
     })();
 
@@ -60,7 +74,7 @@ export function useProductDetail(productId: string | null, known: Product | null
     };
     // `known` only seeds the request; a new object for the same product must not refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId, validId, storeKey, storesReady, requestKey]);
+  }, [productId, validId, storeKey, storesReady, requestKey, guest]);
 
   const product = known?.id === productId ? known : data.key === requestKey ? data.product : null;
 

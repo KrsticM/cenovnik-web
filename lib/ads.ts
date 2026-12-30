@@ -23,9 +23,14 @@ export function detailAdSize(phone: boolean): AdSize {
   return phone ? BANNER : { width: 300, height: 250 };
 }
 
-// Premium is null while unknown; ads wait for a definite "not Premium".
-export function shouldShowAds(isPremium: boolean | null, client: string = ADSENSE_CLIENT): boolean {
-  return isPremium === false && client !== "";
+interface AdViewer {
+  guest: boolean;
+  isPremium: boolean | null;
+}
+
+// Premium is null while unknown; a signed-in user's ads wait for a definite "not Premium".
+export function shouldShowAds({ guest, isPremium }: AdViewer, client: string = ADSENSE_CLIENT): boolean {
+  return client !== "" && (guest || isPremium === false);
 }
 
 export type GridEntry<T> = { kind: "item"; item: T } | { kind: "ad"; index: number };

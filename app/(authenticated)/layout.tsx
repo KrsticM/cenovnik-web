@@ -11,5 +11,10 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
 
   const requireMyMarkets = userId ? await needsStorePicker(supabase, userId) : false;
 
-  return <AppShell requireMyMarkets={requireMyMarkets}>{children}</AppShell>;
+  // Only /proizvodi is public (proxy.ts), so a missing user here is a guest browsing the catalog.
+  return (
+    <AppShell guest={!userId} requireMyMarkets={requireMyMarkets}>
+      {children}
+    </AppShell>
+  );
 }

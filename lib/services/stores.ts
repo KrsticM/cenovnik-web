@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
 export type Store = {
@@ -19,10 +20,12 @@ type StoreRow = {
 // Store ids are long slugs; chunking keeps the `in` filter well under URL length limits.
 const IDS_PER_REQUEST = 150;
 
-export async function fetchStoresByIds(ids: string[]): Promise<Map<string, Store>> {
+export async function fetchStoresByIds(
+  ids: string[],
+  supabase: SupabaseClient = createClient()
+): Promise<Map<string, Store>> {
   if (ids.length === 0) return new Map();
 
-  const supabase = createClient();
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) {
     chunks.push(ids.slice(i, i + IDS_PER_REQUEST));

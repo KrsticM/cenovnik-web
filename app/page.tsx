@@ -1,15 +1,6 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 
-export default async function RootPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (user) {
-    redirect("/proizvodi");
-  } else {
-    redirect("/prijava");
-  }
+// Guests can browse too, so everyone starts on the catalog.
+export default function RootPage() {
+  redirect("/proizvodi");
 }

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  browseProducts,
-  countProducts,
   type BrowseCursor,
   type BrowseFilters,
   type BrowseSort,
@@ -9,6 +7,7 @@ import {
 } from "@/lib/services/products";
 import { isAborted, isTransient } from "@/lib/services/serviceError";
 import { PRODUCTS_PER_PAGE, SEARCH_COUNT_DELAY_MS } from "../config";
+import { useCatalogSource } from "./catalogSource";
 
 type CatalogState = {
   key: string;
@@ -53,6 +52,7 @@ async function withRetry<T>(run: () => Promise<T>, signal?: AbortSignal): Promis
 export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enabled: boolean) {
   // Stable per session so "Preporučeno" keeps one shuffled order while scrolling.
   const [seed] = useState(() => Math.random().toString(36).slice(2));
+  const { browse, count: countProducts } = useCatalogSource();
   const [state, setState] = useState<CatalogState>(EMPTY);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -71,7 +71,7 @@ export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enab
     signalRef.current = signal;
 
     // The count runs after the first page, so the two queries never compete for the database.
-    withRetry(() => browseProducts(stableFilters, { sort, seed, limit: PRODUCTS_PER_PAGE, signal }), signal)
+    withRetry(() => browse(stableFilters, { sort, seed, limit: PRODUCTS_PER_PAGE, signal }), signal)
       .then(async (page) => {
         if (signal.aborted) return;
         setState({ key, items: page.items, cursor: page.nextCursor, count: null, error: "" });
@@ -87,7 +87,7 @@ export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enab
       });
 
     return () => controller.abort();
-  }, [key, stableFilters, sort, seed, enabled]);
+  }, [key, stableFilters, sort, seed, enabled, browse, countProducts]);
 
   const current = state.key === key ? state : null;
 
@@ -99,7 +99,7 @@ export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enab
     setLoadingMore(true);
     try {
       const page = await withRetry(
-        () => browseProducts(stableFilters, { sort, seed, limit: PRODUCTS_PER_PAGE, after, signal }),
+        () => browse(stableFilters, { sort, seed, limit: PRODUCTS_PER_PAGE, after, signal }),
         signal
       );
       setState((prev) =>
@@ -114,7 +114,7 @@ export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enab
     } finally {
       setLoadingMore(false);
     }
-  }, [current, loadingMore, stableFilters, sort, seed]);
+  }, [current, loadingMore, stableFilters, sort, seed, browse]);
 
   return {
     items: current?.items ?? [],

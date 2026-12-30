@@ -14,11 +14,13 @@ const DONE_REDIRECT_MS = 900;
 interface SigninFlowOptions {
   next: string;
   initialOAuthError: OAuthError | null;
+  // "Nastavi sa e-mailom" in the guest prompt lands straight on the e-mail step.
+  startOnEmail?: boolean;
 }
 
-export function useSigninFlow({ next, initialOAuthError }: SigninFlowOptions) {
+export function useSigninFlow({ next, initialOAuthError, startOnEmail = false }: SigninFlowOptions) {
   const { signInWithApple, signInWithGoogle } = useAuth();
-  const [step, setStep] = useState<SigninStep>("start");
+  const [step, setStep] = useState<SigninStep>(startOnEmail ? "email" : "start");
   const [oauth, setOauth] = useState<OAuthProvider | null>(null);
   const [oauthError, setOauthError] = useState<OAuthError | null>(initialOAuthError);
   const nextParam = next === "/proizvodi" ? undefined : next;

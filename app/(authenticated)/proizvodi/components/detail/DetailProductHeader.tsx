@@ -3,16 +3,18 @@ import type { Product } from "@/types/product";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailAddControl } from "./DetailAddControl";
-import { MyMarketsChip } from "./MyMarketsChip";
+import { OffersHeading } from "./OffersHeading";
 
 interface DetailProductHeaderProps {
   product: Product | null;
   stuck: boolean;
   cheapestPrice?: number;
   favouriteCount: number;
+  guest: boolean;
+  justSigned: boolean;
 }
 
-export function DetailProductHeader({ product, stuck, cheapestPrice, favouriteCount }: DetailProductHeaderProps) {
+export function DetailProductHeader({ product, stuck, cheapestPrice, favouriteCount, guest, justSigned }: DetailProductHeaderProps) {
   return (
     <div
       className={cn(
@@ -31,9 +33,7 @@ export function DetailProductHeader({ product, stuck, cheapestPrice, favouriteCo
           >
             {product.productName}
           </DialogTitle>
-          <div className="mt-5">
-            <DetailAddControl product={product} price={cheapestPrice} />
-          </div>
+          <DetailAddControl product={product} price={cheapestPrice} justSigned={justSigned} />
         </>
       ) : (
         <>
@@ -43,11 +43,12 @@ export function DetailProductHeader({ product, stuck, cheapestPrice, favouriteCo
           <Skeleton className="mt-5 h-[52px] w-full rounded-full" />
         </>
       )}
-      <DialogDescription className="sr-only">Cene proizvoda u tvojim marketima</DialogDescription>
+      <DialogDescription className="sr-only">
+        {guest ? "Cene proizvoda u po jednom marketu svakog lanca" : "Cene proizvoda u tvojim marketima"}
+      </DialogDescription>
 
       <div className={cn("flex flex-wrap items-center justify-between gap-3", stuck ? "mt-[18px]" : "mt-8")}>
-        <h3 className="text-[17px] font-semibold text-ink">Cene u tvojim marketima</h3>
-        <MyMarketsChip count={favouriteCount} />
+        <OffersHeading guest={guest} favouriteCount={favouriteCount} />
       </div>
     </div>
   );

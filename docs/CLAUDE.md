@@ -333,6 +333,7 @@ Both clients use Supabase client libraries directly with Row-Level Security poli
 NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
 SUPABASE_SERVICE_ROLE_KEY=xxx (server-only, for Edge Functions)
+SUPABASE_SECRET_KEY=sb_secret_xxx (server-only, Vercel; guest catalog /api/katalog)
 
 NEXT_PUBLIC_REVENUEAT_API_KEY=xxx (if using RevenueCat)
 NEXT_PUBLIC_GOOGLE_ADS_ID=xxx (if using AdMob/AdSense)

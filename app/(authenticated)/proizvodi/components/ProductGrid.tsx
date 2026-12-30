@@ -23,7 +23,7 @@ interface ProductGridProps {
   onReset: () => void;
   onOpenProduct: (productId: string, trigger: HTMLElement) => void;
   showAds: boolean;
-  onPremium: (trigger: HTMLElement) => void;
+  onPremium?: (trigger: HTMLElement) => void;
 }
 
 function ProductGridComponent({

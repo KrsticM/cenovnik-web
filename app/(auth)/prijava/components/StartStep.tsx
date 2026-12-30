@@ -14,6 +14,8 @@ const ERRORS: Record<OAuthError, string> = {
 };
 
 interface StartStepProps {
+  // Why a guest is here; replaces the tagline.
+  reason?: string | null;
   returnTo: string | null;
   oauth: OAuthProvider | null;
   oauthError: OAuthError | null;
@@ -21,7 +23,7 @@ interface StartStepProps {
   onEmail: () => void;
 }
 
-export function StartStep({ returnTo, oauth, oauthError, onOAuth, onEmail }: StartStepProps) {
+export function StartStep({ reason, returnTo, oauth, oauthError, onOAuth, onEmail }: StartStepProps) {
   const busy = oauth !== null;
   return (
     <>
@@ -30,7 +32,13 @@ export function StartStep({ returnTo, oauth, oauthError, onOAuth, onEmail }: Sta
         <Heading size="brand" className="mt-[22px]">
           <span className="text-terracotta">e</span>Cenovnik
         </Heading>
-        <Text size="plain" className="mt-2.5">Tvoj vodič za pametnu kupovinu.</Text>
+        {reason ? (
+          <Text size="plain" tone="ink" className="mt-3 text-pretty text-[17px] font-medium leading-[1.4]">
+            {reason}
+          </Text>
+        ) : (
+          <Text size="plain" className="mt-2.5">Tvoj vodič za pametnu kupovinu.</Text>
+        )}
       </div>
 
       {returnTo && (
