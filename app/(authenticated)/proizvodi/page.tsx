@@ -2,6 +2,10 @@
 
 import { Suspense, useRef, useState } from "react";
 import { OpenMyMarketsButton } from "@/components/MyMarketsDialog/OpenMyMarketsButton";
+import { AdSenseScript } from "@/components/AdSense/AdSenseScript";
+import { useSettingsDialog } from "@/components/SettingsDialog/SettingsDialogProvider";
+import { SETTINGS_ON_SUBSCRIPTION } from "@/components/SettingsDialog/settings";
+import { useShowAds } from "@/hooks/useShowAds";
 import { useMyMarketsDialog } from "@/components/MyMarketsDialog/MyMarketsDialogProvider";
 import { useGuestAccess } from "@/components/GuestAccess/GuestAccessProvider";
 import { GuestScopeNote } from "@/components/GuestAccess/GuestScopeNote";
@@ -33,6 +37,8 @@ function ProizvodiContent() {
   const { guest, askToSignIn } = useGuestAccess();
   const { required: pickingMarkets } = useMyMarketsDialog();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const showAds = useShowAds();
+  const settings = useSettingsDialog();
 
   const bandRef = useRef<HTMLElement>(null);
   const bandFieldRef = useRef<HTMLDivElement>(null);
@@ -215,6 +221,8 @@ function ProizvodiContent() {
               endLabel={live ? "To je sve za ovu pretragu." : "To je sve za sada."}
               onReset={resetAll}
               onOpenProduct={detail.open}
+              showAds={showAds}
+              onPremium={guest ? undefined : (trigger) => settings.open(trigger, SETTINGS_ON_SUBSCRIPTION)}
             />
           </>
         )}
@@ -235,7 +243,10 @@ function ProizvodiContent() {
         justSigned={detail.justSigned}
         onClose={detail.close}
         onRestoreFocus={detail.restoreFocus}
+        showAds={showAds}
       />
+
+      {showAds && <AdSenseScript />}
     </>
   );
 }
