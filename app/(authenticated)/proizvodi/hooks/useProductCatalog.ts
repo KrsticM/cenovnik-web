@@ -6,6 +6,7 @@ import {
   type CatalogItem,
 } from "@/lib/services/products";
 import { isAborted, isTransient } from "@/lib/services/serviceError";
+import type { CatalogFirstPage } from "@/lib/guestFirstPage";
 import { PRODUCTS_PER_PAGE, SEARCH_COUNT_DELAY_MS } from "../config";
 import { useCatalogSource } from "./catalogSource";
 
@@ -49,11 +50,16 @@ async function withRetry<T>(run: () => Promise<T>, signal?: AbortSignal): Promis
 }
 
 // Catalog queries run in the database (browse_products); `enabled` waits for the user's stores so the first request is scoped.
-export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enabled: boolean) {
+// `firstPage` is the server-rendered answer for the filters of the first render.
+export function useProductCatalog(
+  filters: BrowseFilters,
+  sort: BrowseSort,
+  enabled: boolean,
+  firstPage: CatalogFirstPage | null = null
+) {
   // Stable per session so "Preporučeno" keeps one shuffled order while scrolling.
   const [seed] = useState(() => Math.random().toString(36).slice(2));
   const { browse, count: countProducts } = useCatalogSource();
-  const [state, setState] = useState<CatalogState>(EMPTY);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -61,6 +67,8 @@ export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enab
   const filtersKey = JSON.stringify(filters);
   const stableFilters = useMemo(() => JSON.parse(filtersKey) as BrowseFilters, [filtersKey]);
   const key = `${filtersKey}|${sort}|${attempt}`;
+  const [state, setState] = useState<CatalogState>(() => (firstPage ? { ...firstPage, key, error: "" } : EMPTY));
+  const serverKeyRef = useRef(firstPage ? key : null);
   const signalRef = useRef<AbortSignal | undefined>(undefined);
 
   useEffect(() => {
@@ -69,6 +77,10 @@ export function useProductCatalog(filters: BrowseFilters, sort: BrowseSort, enab
     const controller = new AbortController();
     const { signal } = controller;
     signalRef.current = signal;
+
+    if (serverKeyRef.current === key) return () => controller.abort();
+    // Coming back to the first filters later loads them again, since the state has moved on.
+    serverKeyRef.current = null;
 
     // The count runs after the first page, so the two queries never compete for the database.
     withRetry(() => browse(stableFilters, { sort, seed, limit: PRODUCTS_PER_PAGE, signal }), signal)
